@@ -77,7 +77,10 @@
     stroke-width: 1;
     stroke-dasharray: 2 5;
     opacity: .5;
+    animation: pulse 2.4s ease-in-out 2s infinite;
   }
+  @keyframes pulse { 50% { opacity: .9; stroke: var(--ink); } }
+  p strong { color: var(--ink); font-weight: 700; }
   @keyframes drop { to { opacity: 1; transform: translateY(0); } }
 
   h1 {
@@ -111,7 +114,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .blocks .b { animation: none; opacity: 1; transform: none; }
-    .cursor { animation: none; }
+    .cursor, .blocks .ghost { animation: none; }
   }
 </style>
 </head>
@@ -135,9 +138,9 @@
 
   <h1><span class="prompt">&gt; </span><span id="t"></span><span class="cursor"></span></h1>
 
-  <p>Algo está sendo montado aqui. Ainda sem cor, sem nome, sem cara.<br>De propósito.</p>
+  <p>Tem algo sendo montado aqui, peça por peça.<br>Falta só uma. <strong>E ela é sua.</strong></p>
 
-  <span class="tag">v0.0 · por montar</span>
+  <span class="tag">aguardando chave de partida…</span>
 </main>
 <script>
   (function () {
