@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello, Marcella</title>
+<meta name="description" content="Algo está sendo montado aqui.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f3ee;
+    --grid: rgba(40, 80, 140, .10);
+    --grid-strong: rgba(40, 80, 140, .18);
+    --ink: #1d2733;
+    --muted: #6b7480;
+    --line: #8a96a6;
+    --cursor: #1d2733;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0e1620;
+      --grid: rgba(140, 180, 230, .07);
+      --grid-strong: rgba(140, 180, 230, .14);
+      --ink: #e8edf3;
+      --muted: #8a96a6;
+      --line: #5d6b7d;
+      --cursor: #e8edf3;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-strong) 1px, transparent 1px),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+    overflow-x: hidden;
+  }
+  main {
+    width: 100%;
+    max-width: 560px;
+    display: grid;
+    gap: 28px;
+    justify-items: center;
+    text-align: center;
+  }
+  .blocks { width: min(300px, 80vw); height: auto; overflow: visible; }
+  .blocks .b {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    opacity: 0;
+    transform: translateY(-40px);
+    animation: drop .7s cubic-bezier(.2, .9, .3, 1.2) forwards;
+  }
+  .blocks .b:nth-child(1) { animation-delay: .2s; }
+  .blocks .b:nth-child(2) { animation-delay: .45s; }
+  .blocks .b:nth-child(3) { animation-delay: .7s; }
+  .blocks .b:nth-child(4) { animation-delay: .95s; }
+  .blocks .b:nth-child(5) { animation-delay: 1.2s; }
+  .blocks .b:nth-child(6) { animation-delay: 1.45s; }
+  .blocks .ghost {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1;
+    stroke-dasharray: 2 5;
+    opacity: .5;
+  }
+  @keyframes drop { to { opacity: 1; transform: translateY(0); } }
+
+  h1 {
+    font-size: clamp(1.6rem, 7vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    min-height: 1.3em;
+  }
+  h1 .prompt { color: var(--muted); font-weight: 400; }
+  .cursor {
+    display: inline-block;
+    width: .55em;
+    height: 1em;
+    background: var(--cursor);
+    vertical-align: -.12em;
+    margin-left: 2px;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  p { color: var(--muted); font-size: .95rem; line-height: 1.7; max-width: 42ch; }
+  .tag {
+    font-size: .75rem;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    padding: 6px 12px;
+    border-radius: 4px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blocks .b { animation: none; opacity: 1; transform: none; }
+    .cursor { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <svg class="blocks" viewBox="0 0 300 200" aria-hidden="true">
+    <g>
+      <!-- base: 3 blocos -->
+      <path class="b" d="M20 150 h80 v40 h-80 z M32 150 v-8 h16 v8 M72 150 v-8 h16 v8"/>
+      <path class="b" d="M110 150 h80 v40 h-80 z M122 150 v-8 h16 v8 M162 150 v-8 h16 v8"/>
+      <path class="b" d="M200 150 h80 v40 h-80 z M212 150 v-8 h16 v8 M252 150 v-8 h16 v8"/>
+      <!-- meio: 2 blocos -->
+      <path class="b" d="M65 102 h80 v40 h-80 z M77 102 v-8 h16 v8 M117 102 v-8 h16 v8"/>
+      <path class="b" d="M155 102 h80 v40 h-80 z M167 102 v-8 h16 v8 M207 102 v-8 h16 v8"/>
+      <!-- topo: 1 bloco -->
+      <path class="b" d="M110 54 h80 v40 h-80 z M122 54 v-8 h16 v8 M162 54 v-8 h16 v8"/>
+    </g>
+    <!-- espaço vazio, esperando a próxima peça -->
+    <rect class="ghost" x="110" y="6" width="80" height="40" rx="2"/>
+  </svg>
+
+  <h1><span class="prompt">&gt; </span><span id="t"></span><span class="cursor"></span></h1>
+
+  <p>Algo está sendo montado aqui. Ainda sem cor, sem nome, sem cara.<br>De propósito.</p>
+
+  <span class="tag">v0.0 · por montar</span>
+</main>
+<script>
+  (function () {
+    var text = "Hello, Marcella";
+    var el = document.getElementById("t");
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { el.textContent = text; return; }
+    var i = 0;
+    setTimeout(function type() {
+      el.textContent = text.slice(0, ++i);
+      if (i < text.length) setTimeout(type, 70 + Math.random() * 90);
+    }, 1900);
+  })();
+</script>
+</body>
+</html>
