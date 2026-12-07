@@ -31,7 +31,6 @@
     }
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
   body {
     background-color: var(--paper);
     background-image:
@@ -44,18 +43,21 @@
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     display: grid;
     place-items: center;
-    padding: 24px 16px;
+    min-height: 100vh;
+    padding: 24px 12px;
     overflow-x: hidden;
   }
   main {
     width: 100%;
     max-width: 560px;
     display: grid;
-    gap: 28px;
+    gap: 24px;
     justify-items: center;
     text-align: center;
   }
-  .blocks { width: min(300px, 80vw); height: auto; overflow: visible; }
+
+  /* torre */
+  .blocks { width: min(280px, 72vw); height: auto; overflow: visible; }
   .blocks .b {
     fill: none;
     stroke: var(--line);
@@ -79,8 +81,10 @@
     opacity: .5;
     animation: pulse 2.4s ease-in-out 2s infinite;
   }
+  .blocks .last { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; opacity: 0; transform: translateY(-70px); }
+  .unlocked .blocks .last { animation: drop .8s cubic-bezier(.2, .9, .3, 1.25) .9s forwards; }
+  .unlocked .blocks .ghost { animation: none; opacity: 0; transition: opacity .3s .9s; }
   @keyframes pulse { 50% { opacity: .9; stroke: var(--ink); } }
-  p strong { color: var(--ink); font-weight: 700; }
   @keyframes drop { to { opacity: 1; transform: translateY(0); } }
 
   h1 {
@@ -102,6 +106,7 @@
   @keyframes blink { 50% { opacity: 0; } }
 
   p { color: var(--muted); font-size: .95rem; line-height: 1.7; max-width: 42ch; }
+  p strong { color: var(--ink); font-weight: 700; }
   .tag {
     font-size: .75rem;
     color: var(--muted);
@@ -111,10 +116,82 @@
     letter-spacing: .08em;
     text-transform: uppercase;
   }
+  .unlocked .tag { border-style: solid; color: var(--ink); }
+
+  /* chave: uma peça por letra */
+  .key { display: grid; gap: 18px; justify-items: center; width: 100%; }
+  .slots { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; padding-top: 6px; }
+  .slot {
+    width: clamp(28px, 8.4vw, 42px);
+    aspect-ratio: 4 / 5;
+    border: 1.5px dashed var(--line);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    font-size: clamp(1rem, 4.6vw, 1.4rem);
+    font-weight: 700;
+    position: relative;
+  }
+  .slot::before, .slot::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    width: 26%;
+    height: 5px;
+    border: 1.5px dashed var(--line);
+    border-bottom: 0;
+    border-radius: 2px 2px 0 0;
+  }
+  .slot::before { left: 14%; }
+  .slot::after { right: 14%; }
+  .slot.on { border-style: solid; border-color: var(--ink); background: var(--ink); color: var(--paper); animation: snap .45s cubic-bezier(.2, .9, .3, 1.4); }
+  .slot.on::before, .slot.on::after { border-style: solid; border-color: var(--ink); background: var(--ink); }
+  @keyframes snap { from { transform: translateY(-26px); opacity: 0; } }
+  .slots.miss { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  .kbd { display: grid; gap: 6px; width: 100%; max-width: 460px; }
+  .kbd .row { display: flex; gap: 5px; justify-content: center; }
+  .kbd button {
+    flex: 0 1 40px;
+    min-width: 0;
+    height: 44px;
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: transparent;
+    border: 1.5px solid var(--line);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background .2s, color .2s, opacity .2s, transform .1s;
+  }
+  .kbd button:hover { border-color: var(--ink); }
+  .kbd button:active { transform: translateY(1px); }
+  .kbd button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .kbd button.hit { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .kbd button.miss { opacity: .28; text-decoration: line-through; cursor: default; }
+  .hint { font-size: .82rem; min-height: 1.4em; }
+
+  .after { display: none; gap: 14px; justify-items: center; }
+  .unlocked .after { display: grid; animation: fade .6s 1.6s both; }
+  .unlocked .kbd, .unlocked .hint { display: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+  a.go {
+    font: inherit; font-size: .95rem; font-weight: 700;
+    color: var(--paper); background: var(--ink);
+    border-radius: 5px; padding: 12px 20px; text-decoration: none;
+  }
+  .mobile-note { display: none; font-size: .85rem; }
+  .is-mobile .mobile-note { display: block; }
+  .mobile-note code { color: var(--ink); }
+  .sr { position: absolute; left: -9999px; }
 
   @media (prefers-reduced-motion: reduce) {
     .blocks .b { animation: none; opacity: 1; transform: none; }
     .cursor, .blocks .ghost { animation: none; }
+    .unlocked .blocks .last { animation: none; opacity: 1; transform: none; }
+    .slot.on, .slots.miss, .unlocked .after { animation: none; }
   }
 </style>
 </head>
@@ -132,17 +209,140 @@
       <!-- topo: 1 bloco -->
       <path class="b" d="M110 54 h80 v40 h-80 z M122 54 v-8 h16 v8 M162 54 v-8 h16 v8"/>
     </g>
-    <!-- espaço vazio, esperando a próxima peça -->
+    <!-- espaço vazio, esperando a última peça -->
     <rect class="ghost" x="110" y="6" width="80" height="40" rx="2"/>
+    <!-- a peça dela: cai quando a chave de partida se completa -->
+    <path class="last" d="M110 6 h80 v40 h-80 z"/>
   </svg>
 
   <h1><span class="prompt">&gt; </span><span id="t"></span><span class="cursor"></span></h1>
 
   <p>Tem algo sendo montado aqui, peça por peça.<br>Falta só uma. <strong>E ela é sua.</strong></p>
 
-  <span class="tag">aguardando chave de partida…</span>
+  <section class="key" aria-label="Chave de partida">
+    <span class="tag" id="tag">aguardando chave de partida…</span>
+    <div class="slots" id="slots" aria-live="polite"></div>
+    <div class="kbd" id="kbd"></div>
+    <p class="hint" id="hint" aria-live="polite">Uma letra por vez. Pode usar o teclado.</p>
+  </section>
+
+  <div class="after" aria-live="polite">
+    <p>Agora começa a <strong>Missão 0</strong>: preparar o seu computador para criar com IA.</p>
+    <p class="mobile-note">Essa parte é no computador. Abra lá:<br><code>jorgeaugustomkt.github.io/hello-marcella</code></p>
+    <a class="go" href="partida.html">Abrir a Missão 0 →</a>
+  </div>
 </main>
+
 <script>
+  // Chave de partida: uma letra por vez, e a palavra vai se montando.
+  // Trava leve, de propósito: quem ler o código acha (e também venceu).
+  (function () {
+    var WORD = atob("Q0xFSVRJTkhP").split("");
+    var STORE = "hm-chave";
+    var root = document.documentElement;
+    var slotsEl = document.getElementById("slots");
+    var kbdEl = document.getElementById("kbd");
+    var hintEl = document.getElementById("hint");
+    var tagEl = document.getElementById("tag");
+    var tried = {}, misses = 0, done = false;
+
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) root.classList.add("is-mobile");
+
+    var slots = WORD.map(function () {
+      var s = document.createElement("span");
+      s.className = "slot";
+      slotsEl.appendChild(s);
+      return s;
+    });
+    var sr = document.createElement("span");
+    sr.className = "sr";
+    slotsEl.appendChild(sr);
+
+    var keys = {};
+    ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].forEach(function (row) {
+      var r = document.createElement("div");
+      r.className = "row";
+      row.split("").forEach(function (ch) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = ch;
+        b.setAttribute("aria-label", "letra " + ch);
+        b.addEventListener("click", function () { guess(ch); });
+        r.appendChild(b);
+        keys[ch] = b;
+      });
+      kbdEl.appendChild(r);
+    });
+
+    function save() {
+      try { localStorage.setItem(STORE, JSON.stringify({ tried: Object.keys(tried), done: done })); } catch (e) {}
+    }
+
+    function apply(ch, animate) {
+      tried[ch] = true;
+      var hit = false;
+      WORD.forEach(function (w, i) {
+        if (w === ch) {
+          hit = true;
+          slots[i].textContent = w;
+          if (!animate) slots[i].style.animation = "none";
+          slots[i].classList.add("on");
+        }
+      });
+      keys[ch].classList.add(hit ? "hit" : "miss");
+      keys[ch].setAttribute("aria-disabled", "true");
+      if (!hit) misses++;
+      return hit;
+    }
+
+    function revealed() {
+      return slots.filter(function (s) { return s.classList.contains("on"); }).length;
+    }
+
+    function finish() {
+      done = true;
+      tagEl.textContent = "chave aceita · peça no lugar";
+      root.classList.add("unlocked");
+      save();
+    }
+
+    function guess(ch) {
+      if (done || tried[ch] || !keys[ch]) return;
+      var hit = apply(ch, true);
+      sr.textContent = hit ? "A letra " + ch + " encaixou." : "A letra " + ch + " não encaixa.";
+      if (!hit) {
+        slotsEl.classList.remove("miss"); void slotsEl.offsetWidth; slotsEl.classList.add("miss");
+      }
+      var n = revealed();
+      if (n === WORD.length) {
+        hintEl.textContent = "";
+        finish();
+        return;
+      }
+      if (hit) hintEl.textContent = n + " de " + WORD.length + " peças no lugar.";
+      else if (misses >= 4) hintEl.textContent = "Dica: ela veio pendurada na sua chave.";
+      else hintEl.textContent = "Essa não encaixa. Tenta outra.";
+      save();
+    }
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var ch = (ev.key || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+      if (/^[A-Z]$/.test(ch)) guess(ch);
+    });
+
+    // retoma de onde parou, sem animar
+    try {
+      var st = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (st === "ok") st = { tried: [], done: true };
+      if (st && st.tried) st.tried.forEach(function (ch) { if (keys[ch]) apply(ch, false); });
+      if (st && st.done) {
+        WORD.forEach(function (w) { if (!tried[w]) apply(w, false); });
+        finish();
+      }
+    } catch (e) {}
+  })();
+
   (function () {
     var text = "Hello, Marcella";
     var el = document.getElementById("t");

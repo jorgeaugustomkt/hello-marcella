@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missão 0 · Partida</title>
+<meta name="description" content="Preparar o computador para criar com IA.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f3ee;
+    --card: rgba(255, 255, 255, .72);
+    --grid: rgba(40, 80, 140, .10);
+    --grid-strong: rgba(40, 80, 140, .18);
+    --ink: #1d2733;
+    --muted: #5f6873;
+    --line: #8a96a6;
+    --code-bg: #1d2733;
+    --code-ink: #e8edf3;
+    --warn: #b0561f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0e1620;
+      --card: rgba(20, 30, 42, .82);
+      --grid: rgba(140, 180, 230, .07);
+      --grid-strong: rgba(140, 180, 230, .14);
+      --ink: #e8edf3;
+      --muted: #9aa5b3;
+      --line: #5d6b7d;
+      --code-bg: #05090e;
+      --code-ink: #e8edf3;
+      --warn: #f0a46c;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-strong) 1px, transparent 1px),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  main { min-width: 0; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+  aside { position: sticky; top: 32px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+  @media (max-width: 820px) { aside { position: static; } }
+  .tower { width: 150px; height: auto; overflow: visible; }
+  .tower .slot { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; opacity: .55; }
+  .tower .blk { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: 0; transform: translateY(-30px); transition: opacity .35s, transform .5s cubic-bezier(.2, .9, .3, 1.3); }
+  .tower .blk.on { opacity: 1; transform: none; }
+  .tower .blk.last.on { fill: var(--ink); }
+  .count { font-size: .8rem; color: var(--muted); letter-spacing: .06em; }
+  .count b { color: var(--ink); }
+  nav ol { list-style: none; padding: 0; display: grid; gap: 4px; font-size: .78rem; text-align: left; }
+  nav a { color: var(--muted); text-decoration: none; display: flex; gap: 8px; }
+  nav a:hover { color: var(--ink); }
+  nav a .d { width: 1.2em; flex: none; }
+  nav a.done { color: var(--ink); }
+  @media (max-width: 820px) { nav { display: none; } }
+
+  header { display: grid; gap: 10px; margin-bottom: 28px; }
+  .kicker { font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.15; letter-spacing: -.02em; }
+  header p { color: var(--muted); max-width: 60ch; }
+
+  .need { border: 1px dashed var(--line); border-radius: 6px; padding: 14px 18px; margin-bottom: 28px; background: var(--card); font-size: .88rem; }
+  .need ul { padding-left: 1.2em; }
+
+  section.step {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 22px 22px 18px;
+    margin-bottom: 18px;
+    transition: border-color .3s;
+    scroll-margin-top: 20px;
+  }
+  section.step.done { border-color: var(--ink); }
+  .step h2 { font-size: 1.05rem; display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+  .step h2 .n { font-size: .75rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; padding: 1px 7px; flex: none; }
+  .step.done h2 .n { border-style: solid; border-color: var(--ink); color: var(--ink); }
+  .step p, .step li { font-size: .9rem; }
+  .step > * + * { margin-top: 10px; }
+  .step > h2 + * { margin-top: 0; }
+  .step ol { padding-left: 1.3em; display: grid; gap: 4px; }
+  .what { color: var(--muted); font-size: .85rem; }
+  a { color: inherit; text-underline-offset: 3px; }
+  kbd { font: inherit; font-size: .82em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+  code { font: inherit; font-size: .92em; background: rgba(127, 140, 160, .16); padding: 1px 5px; border-radius: 3px; }
+
+  .cmd { display: flex; align-items: stretch; background: var(--code-bg); color: var(--code-ink); border-radius: 6px; overflow: hidden; }
+  .cmd pre { flex: 1; margin: 0; padding: 12px 14px; overflow-x: auto; font: inherit; font-size: .85rem; white-space: pre; }
+  .cmd button { font: inherit; font-size: .75rem; border: 0; border-left: 1px solid rgba(255, 255, 255, .12); background: transparent; color: var(--code-ink); padding: 0 14px; cursor: pointer; }
+  .cmd button:hover { background: rgba(255, 255, 255, .08); }
+
+  .tip { border-left: 3px solid var(--warn); padding: 8px 12px; font-size: .85rem; background: rgba(176, 86, 31, .06); border-radius: 0 4px 4px 0; }
+  .tip b { color: var(--warn); }
+  details { font-size: .85rem; }
+  summary { cursor: pointer; color: var(--muted); }
+  details table { border-collapse: collapse; margin-top: 8px; width: 100%; }
+  details td { border-top: 1px dashed var(--line); padding: 6px 8px 6px 0; vertical-align: top; }
+
+  label.check { display: flex; gap: 10px; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); cursor: pointer; font-size: .88rem; font-weight: 700; }
+  label.check input { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; flex: none; }
+
+  .finish { text-align: center; padding: 36px 20px; border: 1.5px dashed var(--line); border-radius: 8px; display: grid; gap: 10px; justify-items: center; }
+  .finish h2 { font-size: 1.3rem; }
+  .finish p { color: var(--muted); max-width: 52ch; font-size: .9rem; }
+  .finish.all { border-style: solid; border-color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tower .blk { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <aside>
+    <svg class="tower" viewBox="0 0 100 230" aria-hidden="true" id="tower"></svg>
+    <div class="count"><b id="done">0</b> de <b id="total">9</b> peças</div>
+    <nav><ol id="nav"></ol></nav>
+  </aside>
+
+  <main>
+    <header>
+      <span class="kicker">Missão 0 · parte 1 de 2</span>
+      <h1>Partida</h1>
+      <p>Aqui você prepara o seu computador para criar com IA. São 9 peças. A cada peça pronta, um
+      bloco sobe na torre. Quando a torre estiver completa, quem toma conta é o seu mentor.</p>
+    </header>
+
+    <div class="need">
+      <b>Antes de começar</b>
+      <ul>
+        <li>Um computador com Windows 10 ou 11 e internet.</li>
+        <li>Mais ou menos uma hora, sem pressa.</li>
+        <li>O seu e-mail e o seu celular por perto (para os códigos de confirmação).</li>
+        <li>O tio do lado: se algo travar, é com ele.</li>
+      </ul>
+    </div>
+
+    <section class="step" id="p1">
+      <h2><span class="n">01</span> Conta no GitHub</h2>
+      <p class="what">O GitHub guarda os seus projetos na internet, com o histórico de tudo o que você
+      mudou. Também é onde os seus sites vão ficar no ar.</p>
+      <ol>
+        <li>Abra <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>.</li>
+        <li>Use o seu e-mail e escolha um nome de usuário. Pense bem nele: ele aparece no endereço dos seus sites
+          (<code>seu-usuario.github.io</code>).</li>
+        <li>Confirme o e-mail com o código que chegar.</li>
+      </ol>
+      <label class="check"><input type="checkbox" data-step="p1"> Tenho conta no GitHub</label>
+    </section>
+
+    <section class="step" id="p2">
+      <h2><span class="n">02</span> Conta no Claude, plano Pro</h2>
+      <p class="what">O Claude é a IA que vai criar junto com você. O Claude Code (a peça 05) só funciona
+      com plano pago: o gratuito não inclui. O plano é presente do tio.</p>
+      <ol>
+        <li>Abra <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> e crie a conta com o seu e-mail.</li>
+        <li>Escolha o plano <b>Pro</b>. Na hora de pagar, chame o tio.</li>
+      </ol>
+      <label class="check"><input type="checkbox" data-step="p2"> Tenho conta no Claude com o Pro</label>
+    </section>
+
+    <section class="step" id="p3">
+      <h2><span class="n">03</span> Instalar o Git</h2>
+      <p class="what">O Git é o programa que salva "pontos" do seu projeto (os commits), para nada se perder.
+      Ele vem com o Git Bash, que o Claude Code usa para rodar comandos.</p>
+      <ol>
+        <li>Abra <a href="https://git-scm.com/downloads/win" target="_blank" rel="noopener">git-scm.com/downloads/win</a> e baixe o instalador.</li>
+        <li>Abra o arquivo baixado. Pode ir clicando em <b>Next</b> em tudo: as opções padrão servem.</li>
+        <li>No fim, <b>Finish</b>.</li>
+      </ol>
+      <label class="check"><input type="checkbox" data-step="p3"> Git instalado</label>
+    </section>
+
+    <section class="step" id="p4">
+      <h2><span class="n">04</span> Instalar o VS Code</h2>
+      <p class="what">O VS Code é o editor: onde você abre e lê os arquivos que vai criar, e muda o que
+      quiser com as próprias mãos.</p>
+      <ol>
+        <li>Abra <a href="https://code.visualstudio.com" target="_blank" rel="noopener">code.visualstudio.com</a> e baixe a versão para Windows.</li>
+        <li>Instale com as opções padrão. Se aparecer "Add to PATH", deixe marcado.</li>
+      </ol>
+      <label class="check"><input type="checkbox" data-step="p4"> VS Code instalado</label>
+    </section>
+
+    <section class="step" id="p5">
+      <h2><span class="n">05</span> Instalar o Claude Code</h2>
+      <p class="what">O Claude Code é o Claude morando no seu computador: ele lê, cria e muda arquivos com
+      você, sempre pedindo licença. Ele é instalado pelo terminal, uma janela onde se escreve comandos.</p>
+      <ol>
+        <li>Aperte a tecla <kbd>⊞ Windows</kbd>, digite <b>PowerShell</b> e abra.</li>
+        <li>Copie o comando abaixo, cole na janela (botão direito do mouse cola) e aperte <kbd>Enter</kbd>.</li>
+      </ol>
+      <div class="cmd"><pre>irm https://claude.ai/install.ps1 | iex</pre><button type="button">copiar</button></div>
+      <p>Quando terminar, <b>feche o PowerShell e abra de novo</b>, e confira se deu certo:</p>
+      <div class="cmd"><pre>claude --version</pre><button type="button">copiar</button></div>
+      <p>Se aparecer um número de versão, a peça está no lugar.</p>
+      <details>
+        <summary>Apareceu um erro? Olhe aqui</summary>
+        <table>
+          <tr><td><code>'irm' is not recognized…</code></td><td>Você está no Prompt de Comando (janela preta), não no PowerShell. Abra o PowerShell e tente de novo.</td></tr>
+          <tr><td><code>The token '&amp;&amp;' is not a valid statement separator</code></td><td>É o contrário: esse comando era do Prompt de Comando. Use o comando desta página, que é o do PowerShell.</td></tr>
+          <tr><td><code>'claude' is not recognized…</code></td><td>Feche todas as janelas do PowerShell e abra uma nova. Se continuar, chame o tio.</td></tr>
+        </table>
+      </details>
+      <label class="check"><input type="checkbox" data-step="p5"> <code>claude --version</code> mostrou um número</label>
+    </section>
+
+    <section class="step" id="p6">
+      <h2><span class="n">06</span> Sua cópia da oficina (fork)</h2>
+      <p class="what">A oficina é onde você vai criar tudo, com um mentor que mora lá dentro. Fazer um fork
+      é ganhar uma cópia só sua, no seu GitHub, que você muda como quiser.</p>
+      <ol>
+        <li>Entre no GitHub com a sua conta.</li>
+        <li>Abra <a href="https://github.com/jorgeaugustomkt/oficina" target="_blank" rel="noopener">github.com/jorgeaugustomkt/oficina</a>.</li>
+        <li>Clique em <b>Fork</b> (em cima, à direita) e depois em <b>Create fork</b>.</li>
+        <li>Pronto: agora existe <code>github.com/seu-usuario/oficina</code>.</li>
+      </ol>
+      <label class="check"><input type="checkbox" data-step="p6"> Tenho a oficina no meu GitHub</label>
+    </section>
+
+    <section class="step" id="p7">
+      <h2><span class="n">07</span> Trazer a oficina para o computador (clone)</h2>
+      <p class="what">Clonar é baixar o projeto do GitHub para o computador, já ligado a ele, para depois
+      mandar de volta o que você criar.</p>
+      <p>No PowerShell, cole um comando por vez. No primeiro, troque <code>SEU-USUARIO</code> pelo seu
+      nome de usuário do GitHub.</p>
+      <div class="cmd"><pre>git clone https://github.com/SEU-USUARIO/oficina.git</pre><button type="button">copiar</button></div>
+      <div class="cmd"><pre>cd oficina</pre><button type="button">copiar</button></div>
+      <p>Este último liga a sua cópia à oficina do tio. É por ele que as próximas missões vão chegar:</p>
+      <div class="cmd"><pre>git remote add upstream https://github.com/jorgeaugustomkt/oficina.git</pre><button type="button">copiar</button></div>
+      <p class="what">A pasta fica em <code>C:\Users\(seu nome)\oficina</code>.</p>
+      <label class="check"><input type="checkbox" data-step="p7"> A pasta da oficina está no computador</label>
+    </section>
+
+    <section class="step" id="p8">
+      <h2><span class="n">08</span> Abrir o Claude Code e entrar</h2>
+      <p>Ainda no PowerShell, dentro da pasta <code>oficina</code>:</p>
+      <div class="cmd"><pre>claude</pre><button type="button">copiar</button></div>
+      <ol>
+        <li>Na primeira vez, ele faz algumas perguntas (cor do tema e outras). Pode escolher o que gostar.</li>
+        <li>Ele vai abrir o navegador para você entrar com a conta do Claude da peça 02. Entre e volte para o
+          PowerShell. Deve aparecer <code>Login successful</code>.</li>
+        <li>Ele pergunta se você confia nesta pasta. Confia: a oficina é sua. Escolha a opção de confiar.</li>
+      </ol>
+      <div class="tip"><b>Importante:</b> daqui pra frente, o Claude Code vai pedir licença antes de mexer
+      nas coisas. Leia o que ele está pedindo antes de responder. Por enquanto, nunca escolha
+      <i>"don't ask again"</i>: o seu mentor vai explicar o porquê.</div>
+      <label class="check"><input type="checkbox" data-step="p8"> Entrei e confiei na pasta</label>
+    </section>
+
+    <section class="step" id="p9">
+      <h2><span class="n">09</span> Chamar o mentor</h2>
+      <p>Na caixa de texto do Claude Code, digite e aperte <kbd>Enter</kbd>:</p>
+      <div class="cmd"><pre>/missao</pre><button type="button">copiar</button></div>
+      <p>O mentor vai se apresentar. Ele ainda não tem nome: quem dá é você. A partir daqui, a Missão 0
+      continua com ele.</p>
+      <label class="check"><input type="checkbox" data-step="p9"> O mentor apareceu</label>
+    </section>
+
+    <div class="finish" id="finish">
+      <h2 id="finish-title">A torre ainda está subindo</h2>
+      <p id="finish-text">Marque cada peça quando ela estiver pronta. O que você marcar fica salvo neste navegador.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+  (function () {
+    var STORE = "hm-partida";
+    var boxes = Array.prototype.slice.call(document.querySelectorAll("input[data-step]"));
+    var total = boxes.length;
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) {}
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // torre: um bloco por peça, de baixo para cima
+    var svg = document.getElementById("tower"), ns = "http://www.w3.org/2000/svg";
+    var H = 20, gap = 4, base = 228, blocks = [];
+    for (var i = 0; i < total; i++) {
+      var y = base - (i + 1) * (H + gap);
+      var x = i % 2 ? 14 : 6, w = 80;
+      var slot = document.createElementNS(ns, "rect");
+      slot.setAttribute("class", "slot");
+      slot.setAttribute("x", x); slot.setAttribute("y", y);
+      slot.setAttribute("width", w); slot.setAttribute("height", H);
+      svg.appendChild(slot);
+      var b = document.createElementNS(ns, "path");
+      b.setAttribute("class", "blk" + (i === total - 1 ? " last" : ""));
+      b.setAttribute("d", "M" + x + " " + y + " h" + w + " v" + H + " h-" + w + " z" +
+        " M" + (x + 12) + " " + y + " v-4 h14 v4 M" + (x + w - 26) + " " + y + " v-4 h14 v4");
+      svg.appendChild(b);
+      blocks.push(b);
+    }
+
+    // índice lateral
+    var nav = document.getElementById("nav");
+    boxes.forEach(function (box) {
+      var sec = document.getElementById(box.dataset.step);
+      var title = sec.querySelector("h2").textContent.replace(/^\s*\d+\s*/, "");
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + sec.id;
+      var d = document.createElement("span"); d.className = "d"; d.textContent = "·";
+      var t = document.createElement("span"); t.textContent = title;
+      a.appendChild(d); a.appendChild(t); li.appendChild(a); nav.appendChild(li);
+    });
+
+    function render() {
+      var n = 0;
+      boxes.forEach(function (box, i) {
+        var on = box.checked;
+        if (on) n++;
+        document.getElementById(box.dataset.step).classList.toggle("done", on);
+        var a = nav.children[i].firstChild;
+        a.classList.toggle("done", on);
+        a.firstChild.textContent = on ? "■" : "·";
+      });
+      blocks.forEach(function (b, i) { b.classList.toggle("on", i < n); });
+      document.getElementById("done").textContent = n;
+      document.getElementById("total").textContent = total;
+      var all = n === total;
+      document.getElementById("finish").classList.toggle("all", all);
+      document.getElementById("finish-title").textContent = all ? "Torre completa." : "A torre ainda está subindo";
+      document.getElementById("finish-text").innerHTML = all
+        ? "O seu computador está pronto e o mentor chegou. A segunda parte da Missão 0 é com ele: é só seguir a conversa (ou digitar <code>/missao</code> de novo, quando voltar)."
+        : "Marque cada peça quando ela estiver pronta. O que você marcar fica salvo neste navegador.";
+    }
+
+    boxes.forEach(function (box) {
+      box.checked = !!saved[box.dataset.step];
+      box.addEventListener("change", function () {
+        saved[box.dataset.step] = box.checked;
+        try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {}
+        render();
+        if (box.checked) {
+          var next = boxes.filter(function (b) { return !b.checked; })[0];
+          if (next) setTimeout(function () {
+            document.getElementById(next.dataset.step).scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+          }, 350);
+        }
+      });
+    });
+
+    // botões de copiar
+    Array.prototype.forEach.call(document.querySelectorAll(".cmd button"), function (btn) {
+      btn.addEventListener("click", function () {
+        var pre = btn.previousElementSibling;
+        var ok = function () { btn.textContent = "copiado ✓"; setTimeout(function () { btn.textContent = "copiar"; }, 1500); };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(pre.textContent).then(ok, function () {});
+        } else {
+          var r = document.createRange(); r.selectNodeContents(pre);
+          var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+          btn.textContent = "Ctrl+C";
+        }
+      });
+    });
+
+    render();
+  })();
+</script>
+</body>
+</html>
