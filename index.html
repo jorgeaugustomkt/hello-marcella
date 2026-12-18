@@ -59,6 +59,8 @@
   /* Robson: capivara de blocos magnéticos; cada letra certa encaixa uma peça da armadura */
   .robson { width: min(340px, 86vw); height: auto; overflow: visible; position: relative; z-index: 20; }
   .flying .robson { pointer-events: none; }
+  .landed .robson { cursor: pointer; }
+  .flying .bubble { visibility: hidden; }
   .robson .ink { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .robson .fur { fill: #b98657; }
   .robson .fur2 { fill: #96673f; }
@@ -153,6 +155,9 @@
   .slot.on { border-style: solid; border-color: var(--ink); background: var(--ink); color: var(--paper); animation: snap .45s cubic-bezier(.2, .9, .3, 1.4); }
   .slot.on::before, .slot.on::after { border-style: solid; border-color: var(--ink); background: var(--ink); }
   @keyframes snap { from { transform: translateY(-26px); opacity: 0; } }
+  /* a letra pula quando o Robson passa voando por cima */
+  .slot.on.hop { animation: hop .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes hop { 40% { transform: translateY(-16px) rotate(-8deg); } }
   .slots.miss { animation: shake .35s; }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
@@ -384,27 +389,55 @@
 
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // voo de comemoração: o Robson dá uma volta pela tela e pousa de novo no lugar
+    // voo de comemoração: o Robson sobe, mergulha nas letras, passa rente por cima de
+    // ROBSON e de DE FERRO (cada letra pula quando ele passa) e volta para o lugar
+    var flying = false;
     function fly(then) {
-      if (reduce || !fig.animate) return then();
+      then = then || function () {};
+      if (reduce || !fig.animate || flying) return then();
+      flying = true;
       var r = fig.getBoundingClientRect();
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       var W = window.innerWidth, H = window.innerHeight;
-      // [x, y] em fração da tela, inclinação, tamanho
+      var rows = slotsEl.querySelectorAll(".word");
+      var a = rows[0].getBoundingClientRect(), b = rows[rows.length - 1].getBoundingClientRect();
+      var ay = a.top + a.height * .35, by = b.top + b.height * .35, S = .3, D = 6400;
+      // [x, y, inclinação, tamanho, momento (0 a 1), suavidade]
       var path = [
-        [null, null, 0, 1], [.5, .2, -6, .7], [.84, .16, 16, .5], [.8, .62, 22, .45],
-        [.5, .84, 4, .5], [.16, .66, -20, .45], [.2, .2, -14, .5], [.5, .08, 0, .6], [null, null, 0, 1]
+        [cx, cy, 0, 1, 0, "ease-in-out"],
+        [W * .78, H * .14, 14, .6, .13, "ease-in"],
+        [a.left - 40, ay, -16, S, .27, "linear"],
+        [a.right + 40, ay, 10, S, .45, "ease-in-out"],
+        [b.right + 40, by, 24, S, .54, "linear"],
+        [b.left - 40, by, -10, S, .72, "ease-out"],
+        [W * .2, H * .14, -14, .55, .87, "ease-in-out"],
+        [cx, cy, 0, 1, 1, "ease-in-out"]
       ];
       root.classList.add("flying");
-      var a = fig.animate(path.map(function (p) {
-        var x = p[0] === null ? 0 : p[0] * W - cx, y = p[1] === null ? 0 : p[1] * H - cy;
-        return { transform: "translate(" + x + "px," + y + "px) rotate(" + p[2] + "deg) scale(" + p[3] + ")", easing: "ease-in-out" };
-      }), { duration: 4800 });
-      var landed = false;
-      function land() { if (landed) return; landed = true; root.classList.remove("flying"); then(); }
-      a.onfinish = a.oncancel = land;
-      setTimeout(land, 5200); // seguro, caso a animação não avise o fim
+      var anim = fig.animate(path.map(function (p) {
+        return { transform: "translate(" + (p[0] - cx) + "px," + (p[1] - cy) + "px) rotate(" + p[2] + "deg) scale(" + p[3] + ")",
+          offset: p[4], easing: p[5] };
+      }), { duration: D });
+      // cada letra pula na hora em que ele passa por cima dela
+      function hops(row, x0, x1, t0, t1) {
+        row.querySelectorAll(".slot").forEach(function (el) {
+          var q = el.getBoundingClientRect(), f = (q.left + q.width / 2 - x0) / (x1 - x0);
+          setTimeout(function () {
+            el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop");
+            setTimeout(function () { el.classList.remove("hop"); }, 550);
+          }, D * (t0 + f * (t1 - t0)));
+        });
+      }
+      hops(rows[0], a.left - 40, a.right + 40, .27, .45);
+      hops(rows[rows.length - 1], b.right + 40, b.left - 40, .54, .72);
+      var ended = false;
+      function land() { if (ended) return; ended = true; flying = false; root.classList.remove("flying"); then(); }
+      anim.onfinish = anim.oncancel = land;
+      setTimeout(land, D + 400); // seguro, caso a animação não avise o fim
     }
+
+    // tocar no Robson, depois de pousado, faz ele voar de novo
+    fig.addEventListener("click", function () { if (root.classList.contains("landed")) fly(); });
 
     function finish(live) {
       done = true;
@@ -413,7 +446,11 @@
       root.classList.add("unlocked");
       showArmor(false);
       save();
-      if (!live) return root.classList.add("landed");
+      if (!live) {
+        // voltou depois de acertar: o botão já aparece, e o Robson voa de novo
+        root.classList.add("landed");
+        return setTimeout(fly, 1200);
+      }
       setTimeout(function () {
         fly(function () { root.classList.add("landed"); });
       }, 900);
