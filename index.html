@@ -56,36 +56,35 @@
     text-align: center;
   }
 
-  /* torre */
-  .blocks { width: min(280px, 72vw); height: auto; overflow: visible; }
-  .blocks .b {
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 1.5;
-    stroke-dasharray: 5 4;
-    opacity: 0;
-    transform: translateY(-40px);
-    animation: drop .7s cubic-bezier(.2, .9, .3, 1.2) forwards;
-  }
-  .blocks .b:nth-child(1) { animation-delay: .2s; }
-  .blocks .b:nth-child(2) { animation-delay: .45s; }
-  .blocks .b:nth-child(3) { animation-delay: .7s; }
-  .blocks .b:nth-child(4) { animation-delay: .95s; }
-  .blocks .b:nth-child(5) { animation-delay: 1.2s; }
-  .blocks .b:nth-child(6) { animation-delay: 1.45s; }
-  .blocks .ghost {
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 1;
-    stroke-dasharray: 2 5;
-    opacity: .5;
-    animation: pulse 2.4s ease-in-out 2s infinite;
-  }
-  .blocks .last { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; opacity: 0; transform: translateY(-70px); }
-  .unlocked .blocks .last { animation: drop .8s cubic-bezier(.2, .9, .3, 1.25) .9s forwards; }
-  .unlocked .blocks .ghost { animation: none; opacity: 0; transition: opacity .3s .9s; }
-  @keyframes pulse { 50% { opacity: .9; stroke: var(--ink); } }
-  @keyframes drop { to { opacity: 1; transform: translateY(0); } }
+  /* Robson: capivara de blocos magnéticos; cada letra certa encaixa uma peça da armadura */
+  .robson { width: min(250px, 64vw); height: auto; overflow: visible; }
+  .robson .ink { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .robson .fur { fill: #b98657; }
+  .robson .fur2 { fill: #96673f; }
+  .robson .belly { fill: #e6c7a2; }
+  .robson .dark { fill: var(--ink); }
+  .robson .red { fill: #c8323a; }
+  .robson .gold { fill: #f0b43c; }
+  .robson .glow { fill: #c9f6ff; }
+  .robson .line-gold { fill: none; stroke: #f0b43c; stroke-width: 3; stroke-linecap: round; }
+  .robson .shadow { fill: var(--grid-strong); }
+  .pc { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .pc.on { opacity: 1; animation: snapin .55s cubic-bezier(.2, .9, .3, 1.35); }
+  .pc.next { opacity: 1; animation: ghost 2.2s ease-in-out infinite; }
+  .pc.next * { fill: none !important; stroke: var(--line) !important; stroke-width: 1.5 !important; stroke-dasharray: 4 4; filter: none !important; }
+  @keyframes snapin { from { opacity: 0; transform: translateY(-22px) scale(1.15); } }
+  @keyframes ghost { 50% { opacity: .35; } }
+  .head { transform-box: fill-box; transform-origin: 50% 100%; }
+  .huh .head { animation: tilt .6s ease-in-out; }
+  @keyframes tilt { 35% { transform: rotate(-7deg); } 70% { transform: rotate(4deg); } }
+  .eye-lit { filter: url(#glow); }
+  .flame { opacity: 0; transform-box: fill-box; transform-origin: 50% 0; }
+  .unlocked .flame { opacity: 1; animation: flicker .12s ease-in-out infinite alternate; transition: opacity .3s .6s; }
+  @keyframes flicker { to { transform: scaleY(.72) scaleX(.9); } }
+  .unlocked .fig { animation: hover 2.6s ease-in-out .6s infinite; }
+  @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  .unlocked .shadow { animation: shrink 2.6s ease-in-out .6s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes shrink { 50% { transform: scaleX(.7); opacity: .6; } }
 
   h1 {
     font-size: clamp(1.6rem, 7vw, 2.6rem);
@@ -120,7 +119,9 @@
 
   /* chave: uma peça por letra */
   .key { display: grid; gap: 18px; justify-items: center; width: 100%; }
-  .slots { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; padding-top: 6px; }
+  .slots { display: grid; gap: 14px; justify-items: center; padding-top: 6px; }
+  .word { display: flex; gap: 6px; justify-content: center; }
+  .word .gap { width: clamp(10px, 3vw, 18px); }
   .slot {
     width: clamp(28px, 8.4vw, 42px);
     aspect-ratio: 4 / 5;
@@ -188,36 +189,67 @@
   .sr { position: absolute; left: -9999px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .blocks .b { animation: none; opacity: 1; transform: none; }
-    .cursor, .blocks .ghost { animation: none; }
-    .unlocked .blocks .last { animation: none; opacity: 1; transform: none; }
+    .cursor, .pc.on, .pc.next, .huh .head, .unlocked .fig, .unlocked .shadow, .unlocked .flame { animation: none; }
     .slot.on, .slots.miss, .unlocked .after { animation: none; }
   }
 </style>
 </head>
 <body>
 <main>
-  <svg class="blocks" viewBox="0 0 300 200" aria-hidden="true">
-    <g>
-      <!-- base: 3 blocos -->
-      <path class="b" d="M20 150 h80 v40 h-80 z M32 150 v-8 h16 v8 M72 150 v-8 h16 v8"/>
-      <path class="b" d="M110 150 h80 v40 h-80 z M122 150 v-8 h16 v8 M162 150 v-8 h16 v8"/>
-      <path class="b" d="M200 150 h80 v40 h-80 z M212 150 v-8 h16 v8 M252 150 v-8 h16 v8"/>
-      <!-- meio: 2 blocos -->
-      <path class="b" d="M65 102 h80 v40 h-80 z M77 102 v-8 h16 v8 M117 102 v-8 h16 v8"/>
-      <path class="b" d="M155 102 h80 v40 h-80 z M167 102 v-8 h16 v8 M207 102 v-8 h16 v8"/>
-      <!-- topo: 1 bloco -->
-      <path class="b" d="M110 54 h80 v40 h-80 z M122 54 v-8 h16 v8 M162 54 v-8 h16 v8"/>
+  <svg class="robson" id="robson" viewBox="0 0 240 290" role="img" aria-label="Uma capivara esperando a armadura, peça por peça">
+    <defs>
+      <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+        <feGaussianBlur stdDeviation="3" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <ellipse class="shadow" cx="120" cy="280" rx="56" ry="6"/>
+    <g class="fig">
+      <!-- jatos (só no fim) -->
+      <path class="flame" d="M93 240 q10 30 20 0 z" fill="#ffb23e"/>
+      <path class="flame" d="M127 240 q10 30 20 0 z" fill="#ffb23e"/>
+      <path class="flame" d="M98 240 q5 16 10 0 z" fill="#fff4c2"/>
+      <path class="flame" d="M132 240 q5 16 10 0 z" fill="#fff4c2"/>
+
+      <!-- capivara -->
+      <rect class="fur ink" x="54" y="130" width="28" height="62" rx="14"/>
+      <rect class="fur ink" x="158" y="130" width="28" height="62" rx="14"/>
+      <rect class="fur2 ink" x="90" y="196" width="26" height="42" rx="10"/>
+      <rect class="fur2 ink" x="124" y="196" width="26" height="42" rx="10"/>
+      <rect class="fur ink" x="74" y="114" width="92" height="98" rx="36"/>
+      <ellipse class="belly" cx="120" cy="168" rx="26" ry="32"/>
+
+      <!-- armadura do corpo -->
+      <g class="pc" data-p="0"><rect class="red ink" x="86" y="212" width="34" height="28" rx="8"/><rect class="red ink" x="120" y="212" width="34" height="28" rx="8"/><path class="line-gold" d="M92 220 h22 M126 220 h22"/></g>
+      <g class="pc" data-p="1"><rect class="gold ink" x="88" y="196" width="30" height="16" rx="6"/><rect class="gold ink" x="122" y="196" width="30" height="16" rx="6"/><rect class="red ink" x="78" y="188" width="84" height="12" rx="6"/></g>
+      <g class="pc" data-p="2"><path class="red ink" d="M110 116 h20 a34 34 0 0 1 34 34 v36 h-88 v-36 a34 34 0 0 1 34 -34 z"/><path class="line-gold" d="M92 172 q28 10 56 0"/><path class="line-gold" d="M104 182 h32"/></g>
+      <g class="pc" data-p="3"><circle class="glow ink eye-lit" cx="120" cy="148" r="12"/><circle cx="120" cy="148" r="5" fill="#fff"/></g>
+      <g class="pc" data-p="4"><rect class="red ink" x="54" y="130" width="28" height="48" rx="14"/><rect class="red ink" x="158" y="130" width="28" height="48" rx="14"/><path class="line-gold" d="M58 158 h20 M162 158 h20"/></g>
+      <g class="pc" data-p="5"><circle class="gold ink" cx="68" cy="186" r="13"/><circle class="gold ink" cx="172" cy="186" r="13"/><circle class="glow eye-lit" cx="68" cy="189" r="4"/><circle class="glow eye-lit" cx="172" cy="189" r="4"/></g>
+
+      <g class="head">
+        <ellipse class="fur2 ink" cx="84" cy="44" rx="7" ry="8"/>
+        <ellipse class="fur2 ink" cx="156" cy="44" rx="7" ry="8"/>
+        <rect class="fur ink" x="64" y="38" width="112" height="86" rx="30"/>
+        <rect class="fur2 ink" x="78" y="74" width="84" height="48" rx="22"/>
+        <ellipse class="dark" cx="106" cy="88" rx="5" ry="3.2"/>
+        <ellipse class="dark" cx="134" cy="88" rx="5" ry="3.2"/>
+        <path class="ink" fill="none" d="M120 98 v8 M110 108 q10 6 20 0"/>
+        <circle class="dark" cx="90" cy="60" r="4"/>
+        <circle class="dark" cx="150" cy="60" r="4"/>
+        <path class="ink" fill="none" d="M84 56 q6 -3 12 0 M144 56 q6 -3 12 0"/>
+        <circle cx="91.3" cy="59" r="1.2" fill="#fff"/>
+        <circle cx="151.3" cy="59" r="1.2" fill="#fff"/>
+        <!-- capacete (com as orelhas) e máscara -->
+        <g class="pc" data-p="6"><ellipse class="red ink" cx="84" cy="44" rx="8" ry="9"/><ellipse class="red ink" cx="156" cy="44" rx="8" ry="9"/><path class="red ink" fill-rule="evenodd" d="M102 36 h36 a40 40 0 0 1 40 40 v10 a40 40 0 0 1 -40 40 h-36 a40 40 0 0 1 -40 -40 v-10 a40 40 0 0 1 40 -40 z M106 56 h28 a24 24 0 0 1 24 24 v18 a22 22 0 0 1 -22 22 h-32 a22 22 0 0 1 -22 -22 v-18 a24 24 0 0 1 24 -24 z"/></g>
+        <g class="pc" data-p="7"><path class="gold ink" d="M106 56 h28 a24 24 0 0 1 24 24 v18 a22 22 0 0 1 -22 22 h-32 a22 22 0 0 1 -22 -22 v-18 a24 24 0 0 1 24 -24 z"/><path class="glow ink eye-lit" d="M86 68 l22 4 l-2 7 l-19 -3 z"/><path class="glow ink eye-lit" d="M154 68 l-22 4 l2 7 l19 -3 z"/><path class="ink" fill="none" d="M106 106 h28 M120 84 v12"/></g>
+      </g>
     </g>
-    <!-- espaço vazio, esperando a última peça -->
-    <rect class="ghost" x="110" y="6" width="80" height="40" rx="2"/>
-    <!-- a peça dela: cai quando a chave de partida se completa -->
-    <path class="last" d="M110 6 h80 v40 h-80 z"/>
   </svg>
 
   <h1><span class="prompt">&gt; </span><span id="t"></span><span class="cursor"></span></h1>
 
-  <p>Tem algo sendo montado aqui, peça por peça.<br>Falta só uma. <strong>E ela é sua.</strong></p>
+  <p>Tem alguém sendo montado aqui, peça por peça.<br>Cada letra certa encaixa uma. <strong>O nome você já sabe.</strong></p>
 
   <section class="key" aria-label="Chave de partida">
     <span class="tag" id="tag">aguardando chave de partida…</span>
@@ -235,28 +267,62 @@
 
 <script>
   // Chave de partida: uma letra por vez, e a palavra vai se montando.
+  // Cada letra certa (diferente) encaixa uma peça da armadura do Robson.
   // Trava leve, de propósito: quem ler o código acha (e também venceu).
   (function () {
-    var WORD = atob("Q0xFSVRJTkhP").split("");
-    var STORE = "hm-chave";
+    var PHRASE = atob("Uk9CU09OIERFIEZFUlJP");
+    var WORD = PHRASE.replace(/ /g, "").split("");
+    var STORE = "hm-chave-robson";
+    var PIECES = ["Botas", "Cinto e coxas", "Peitoral", "Reator", "Braços", "Luvas", "Capacete", "Máscara"];
     var root = document.documentElement;
+    var fig = document.getElementById("robson");
     var slotsEl = document.getElementById("slots");
     var kbdEl = document.getElementById("kbd");
     var hintEl = document.getElementById("hint");
     var tagEl = document.getElementById("tag");
-    var tried = {}, misses = 0, done = false;
+    var tried = {}, misses = 0, hits = 0, done = false;
+    var unique = WORD.filter(function (c, i) { return WORD.indexOf(c) === i; }).length;
 
     if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) root.classList.add("is-mobile");
 
-    var slots = WORD.map(function () {
-      var s = document.createElement("span");
-      s.className = "slot";
-      slotsEl.appendChild(s);
-      return s;
+    var slots = [];
+    PHRASE.split(" ").forEach(function (w) {
+      var row = document.createElement("div");
+      row.className = "word";
+      w.split("").forEach(function () {
+        var s = document.createElement("span");
+        s.className = "slot";
+        row.appendChild(s);
+        slots.push(s);
+      });
+      slotsEl.appendChild(row);
     });
+    // "DE" e "FERRO" na mesma linha
+    var rows = slotsEl.querySelectorAll(".word");
+    if (rows.length === 3) {
+      var g = document.createElement("span"); g.className = "gap";
+      rows[1].appendChild(g);
+      while (rows[2].firstChild) rows[1].appendChild(rows[2].firstChild);
+      slotsEl.removeChild(rows[2]);
+    }
     var sr = document.createElement("span");
     sr.className = "sr";
     slotsEl.appendChild(sr);
+
+    function piece(i) { return fig.querySelectorAll('[data-p="' + i + '"]'); }
+    function showArmor(animate) {
+      for (var i = 0; i < PIECES.length; i++) {
+        piece(i).forEach(function (el) {
+          el.classList.remove("next");
+          if (i < hits) {
+            if (!el.classList.contains("on")) {
+              if (!animate) el.style.animation = "none";
+              el.classList.add("on");
+            }
+          } else if (i === hits && !done) el.classList.add("next");
+        });
+      }
+    }
 
     var keys = {};
     ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].forEach(function (row) {
@@ -291,36 +357,38 @@
       });
       keys[ch].classList.add(hit ? "hit" : "miss");
       keys[ch].setAttribute("aria-disabled", "true");
-      if (!hit) misses++;
+      if (hit) hits++; else misses++;
       return hit;
-    }
-
-    function revealed() {
-      return slots.filter(function (s) { return s.classList.contains("on"); }).length;
     }
 
     function finish() {
       done = true;
-      tagEl.textContent = "chave aceita · peça no lugar";
+      tagEl.textContent = "chave aceita · armadura completa";
+      fig.setAttribute("aria-label", "O Robson de armadura completa, voando");
       root.classList.add("unlocked");
+      showArmor(false);
       save();
     }
 
     function guess(ch) {
       if (done || tried[ch] || !keys[ch]) return;
       var hit = apply(ch, true);
-      sr.textContent = hit ? "A letra " + ch + " encaixou." : "A letra " + ch + " não encaixa.";
+      showArmor(true);
       if (!hit) {
-        slotsEl.classList.remove("miss"); void slotsEl.offsetWidth; slotsEl.classList.add("miss");
+        slotsEl.classList.remove("miss"); fig.classList.remove("huh");
+        void slotsEl.offsetWidth;
+        slotsEl.classList.add("miss"); fig.classList.add("huh");
       }
-      var n = revealed();
-      if (n === WORD.length) {
+      sr.textContent = hit ? "A letra " + ch + " encaixou: " + PIECES[hits - 1] + "." : "A letra " + ch + " não encaixa.";
+      if (hits === unique) {
         hintEl.textContent = "";
-        finish();
+        setTimeout(finish, 650);
+        done = true;
         return;
       }
-      if (hit) hintEl.textContent = n + " de " + WORD.length + " peças no lugar.";
-      else if (misses >= 4) hintEl.textContent = "Dica: ela veio pendurada na sua chave.";
+      if (hit) hintEl.textContent = PIECES[hits - 1] + " no lugar · " + hits + " de " + unique + " peças da armadura.";
+      else if (misses >= 6) hintEl.textContent = "Dica: ele vive nas Aventuras de Mike… e hoje vestiu a armadura de um certo herói de ferro.";
+      else if (misses >= 3) hintEl.textContent = "Dica: é a capivara que veio na caixa. Já montou ela?";
       else hintEl.textContent = "Essa não encaixa. Tenta outra.";
       save();
     }
@@ -334,13 +402,13 @@
     // retoma de onde parou, sem animar
     try {
       var st = JSON.parse(localStorage.getItem(STORE) || "null");
-      if (st === "ok") st = { tried: [], done: true };
-      if (st && st.tried) st.tried.forEach(function (ch) { if (keys[ch]) apply(ch, false); });
+      if (st && st.tried) st.tried.forEach(function (ch) { if (keys[ch] && !tried[ch]) apply(ch, false); });
       if (st && st.done) {
         WORD.forEach(function (w) { if (!tried[w]) apply(w, false); });
         finish();
       }
     } catch (e) {}
+    showArmor(false);
   })();
 
   (function () {
