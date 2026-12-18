@@ -58,9 +58,15 @@
 
   /* Robson: capivara de blocos magnéticos; cada letra certa encaixa uma peça da armadura */
   .robson { width: min(340px, 86vw); height: auto; overflow: visible; position: relative; z-index: 20; }
-  .flying .robson { pointer-events: none; }
-  .landed .robson { cursor: pointer; }
-  .flying .bubble { visibility: hidden; }
+  /* voo: um clone do Robson voa por cima da página, preso à tela */
+  .flyer { position: fixed; left: 0; top: 0; margin: 0; z-index: 50; pointer-events: none; }
+  .flying .robson:not(.flyer) { visibility: hidden; }
+  .flyer .shadow { display: none; }
+  .flyer .flame { animation: boost .1s ease-in-out infinite alternate; }
+  @keyframes boost { from { transform: scale(1.5, 2); } to { transform: scale(1.2, 1.5); } }
+  .hflame { opacity: 0; transform-box: fill-box; transform-origin: 50% 0; }
+  .flyer .hflame { opacity: 1; animation: boost .1s ease-in-out infinite alternate; }
+  .scene2 .robson { cursor: pointer; }
   .robson .ink { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .robson .fur { fill: #b98657; }
   .robson .fur2 { fill: #96673f; }
@@ -155,9 +161,12 @@
   .slot.on { border-style: solid; border-color: var(--ink); background: var(--ink); color: var(--paper); animation: snap .45s cubic-bezier(.2, .9, .3, 1.4); }
   .slot.on::before, .slot.on::after { border-style: solid; border-color: var(--ink); background: var(--ink); }
   @keyframes snap { from { transform: translateY(-26px); opacity: 0; } }
-  /* a letra pula quando o Robson passa voando por cima */
-  .slot.on.hop { animation: hop .5s cubic-bezier(.3, 1.6, .5, 1); }
-  @keyframes hop { 40% { transform: translateY(-16px) rotate(-8deg); } }
+  /* a letra sai voando quando o Robson passa por cima dela */
+  .slot.on.blown {
+    transform: translate(var(--bx), var(--by)) rotate(var(--br)) scale(.6); opacity: 0;
+    transition: transform .9s cubic-bezier(.2, .7, .3, 1), opacity .9s ease-in;
+  }
+  .swept { opacity: 0; transform: translateY(-14px); transition: opacity .5s, transform .5s; }
   .slots.miss { animation: shake .35s; }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
@@ -196,12 +205,15 @@
     transform: translateX(-50%) rotate(45deg);
   }
   .bubble b { font-weight: 700; }
-  .landed .bubble { display: block; animation: pop .45s cubic-bezier(.2, .9, .3, 1.4) both; }
+  .scene2 .bubble { display: block; animation: pop .45s cubic-bezier(.2, .9, .3, 1.4) 1.3s both; }
   @keyframes pop { from { opacity: 0; transform: scale(.6) translateY(-10px); } }
 
   .after { display: none; gap: 14px; justify-items: center; }
-  .landed .after { display: grid; animation: fade .6s .3s both; }
-  .unlocked .kbd, .unlocked .hint { display: none; }
+  .scene2 .after { display: grid; animation: fade .6s 2.6s both; }
+  .unlocked .kbd, .unlocked .hint { opacity: 0; pointer-events: none; transition: opacity .4s; }
+  /* cena 2: só o Robson, o balão, o título novo e o botão */
+  .scene2 .key, .scene2 .intro, .scene2 .kbd, .scene2 .hint { display: none; }
+  .scene2 main { animation: fade .5s both; }
   @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
   a.go {
     font: inherit; font-size: .95rem; font-weight: 700;
@@ -216,7 +228,7 @@
   @media (prefers-reduced-motion: reduce) {
     .pc { transition: none; }
     .cursor, .pc.on.fresh, .huh .head, .unlocked .fig, .unlocked .shadow, .unlocked .flame { animation: none; }
-    .slot.on, .slots.miss, .landed .after, .landed .bubble { animation: none; }
+    .slot.on, .slots.miss, .scene2 .after, .scene2 .bubble, .scene2 main { animation: none; }
   }
 </style>
 </head>
@@ -236,6 +248,8 @@
       <path class="flame" d="M127 240 q10 30 20 0 z" fill="#ffb23e"/>
       <path class="flame" d="M98 240 q5 16 10 0 z" fill="#fff4c2"/>
       <path class="flame" d="M132 240 q5 16 10 0 z" fill="#fff4c2"/>
+      <path class="hflame" d="M60 197 q8 26 16 0 z" fill="#9fe9ff"/>
+      <path class="hflame" d="M164 197 q8 26 16 0 z" fill="#9fe9ff"/>
 
       <!-- capivara -->
       <rect class="fur ink" x="54" y="130" width="28" height="62" rx="14"/>
@@ -277,7 +291,7 @@
 
   <h1><span class="prompt">&gt; </span><span id="t"></span><span class="cursor"></span></h1>
 
-  <p>Tem alguém sendo montado aqui, peça por peça.<br>Cada letra certa encaixa uma peça. <strong>Quem é ele?</strong></p>
+  <p class="intro">Tem alguém sendo montado aqui, peça por peça.<br>Cada letra certa encaixa uma peça. <strong>Quem é ele?</strong></p>
 
   <section class="key" aria-label="Chave de partida">
     <span class="tag" id="tag">aguardando chave de partida…</span>
@@ -294,6 +308,24 @@
 </main>
 
 <script>
+  // título digitado letra por letra; a cena 2 troca o texto
+  var typeTitle = (function () {
+    var el = document.getElementById("t");
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var run = 0;
+    return function (text, wait) {
+      var me = ++run, i = 0;
+      if (reduce) { el.textContent = text; return; }
+      el.textContent = "";
+      setTimeout(function type() {
+        if (me !== run) return;
+        el.textContent = text.slice(0, ++i);
+        if (i < text.length) setTimeout(type, 70 + Math.random() * 90);
+      }, wait);
+    };
+  })();
+  typeTitle("Hello, Marcella", 1900);
+
   // Chave de partida: uma letra por vez, e a palavra vai se montando.
   // Cada letra certa (diferente) encaixa uma peça da armadura do Robson.
   // Trava leve, de propósito: quem ler o código acha (e também venceu).
@@ -303,6 +335,7 @@
     var STORE = "hm-chave-robson";
     var PIECES = ["Botas", "Cinto e coxas", "Peitoral", "Reator", "Braços", "Luvas", "Capacete", "Máscara"];
     var root = document.documentElement;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var fig = document.getElementById("robson");
     var slotsEl = document.getElementById("slots");
     var kbdEl = document.getElementById("kbd");
@@ -387,57 +420,97 @@
       return hit;
     }
 
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var main = document.querySelector("main");
 
-    // voo de comemoração: o Robson sobe, mergulha nas letras, passa rente por cima de
-    // ROBSON e de DE FERRO (cada letra pula quando ele passa) e volta para o lugar
-    var flying = false;
-    function fly(then) {
-      then = then || function () {};
-      if (reduce || !fig.animate || flying) return then();
-      flying = true;
+    // Chave completa: o Robson liga os propulsores, passa rente por cima de ROBSON e de
+    // DE FERRO, e as letras saem voando atrás dele. Ele sai da tela e a página troca de
+    // cena: ele volta voando e pousa, com o título novo, o balão e o botão da Missão 0.
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+
+    function flyOver(then) {
+      if (reduce || !fig.animate) return then();
       var r = fig.getBoundingClientRect();
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var w = r.width, h = r.height;
       var W = window.innerWidth, H = window.innerHeight;
       var rows = slotsEl.querySelectorAll(".word");
       var a = rows[0].getBoundingClientRect(), b = rows[rows.length - 1].getBoundingClientRect();
-      var ay = a.top + a.height * .35, by = b.top + b.height * .35, S = .3, D = 6400;
-      // [x, y, inclinação, tamanho, momento (0 a 1), suavidade]
-      var path = [
-        [cx, cy, 0, 1, 0, "ease-in-out"],
-        [W * .78, H * .14, 14, .6, .13, "ease-in"],
-        [a.left - 40, ay, -16, S, .27, "linear"],
-        [a.right + 40, ay, 10, S, .45, "ease-in-out"],
-        [b.right + 40, by, 24, S, .54, "linear"],
-        [b.left - 40, by, -10, S, .72, "ease-out"],
-        [W * .2, H * .14, -14, .55, .87, "ease-in-out"],
-        [cx, cy, 0, 1, 1, "ease-in-out"]
-      ];
+      var ay = a.top - 8, by = b.top - 8, S = Math.min(.42, 150 / w), D = 4200;
+
+      var fl = fig.cloneNode(true);
+      fl.removeAttribute("id");
+      fl.setAttribute("aria-hidden", "true");
+      fl.classList.add("flyer");
+      fl.style.width = w + "px"; fl.style.height = h + "px";
+      document.body.appendChild(fl);
       root.classList.add("flying");
-      var anim = fig.animate(path.map(function (p) {
-        return { transform: "translate(" + (p[0] - cx) + "px," + (p[1] - cy) + "px) rotate(" + p[2] + "deg) scale(" + p[3] + ")",
+
+      // [x, y, inclinação, tamanho, momento (0 a 1), suavidade] · x e y: centro do Robson na tela
+      var path = [
+        [r.left + w / 2, r.top + h / 2, 0, 1, 0, "ease-in"],
+        [r.left + w / 2, r.top + h / 2 - 50, -6, .85, .1, "ease-in"],
+        [a.left - 90, ay, 62, S, .3, "linear"],
+        [a.right + 90, ay, 70, S, .5, "ease-in-out"],
+        [b.right + 90, by, -64, S, .6, "linear"],
+        [b.left - 90, by, -72, S, .8, "ease-in"],
+        [-w, H * .25, -80, S, 1, "linear"]
+      ];
+      var anim = fl.animate(path.map(function (p) {
+        return { transform: "translate(" + (p[0] - w / 2) + "px," + (p[1] - h / 2) + "px) rotate(" + p[2] + "deg) scale(" + p[3] + ")",
           offset: p[4], easing: p[5] };
-      }), { duration: D });
-      // cada letra pula na hora em que ele passa por cima dela
-      function hops(row, x0, x1, t0, t1) {
+      }), { duration: D, fill: "forwards" });
+
+      // cada letra sai voando na hora em que ele passa por cima dela, para o lado do voo
+      function blow(row, x0, x1, t0, t1, dir) {
         row.querySelectorAll(".slot").forEach(function (el) {
           var q = el.getBoundingClientRect(), f = (q.left + q.width / 2 - x0) / (x1 - x0);
-          setTimeout(function () {
-            el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop");
-            setTimeout(function () { el.classList.remove("hop"); }, 550);
-          }, D * (t0 + f * (t1 - t0)));
+          el.style.setProperty("--bx", dir * rnd(60, 160) + "px");
+          el.style.setProperty("--by", -rnd(90, 220) + "px");
+          el.style.setProperty("--br", dir * rnd(90, 300) + "deg");
+          setTimeout(function () { el.classList.add("blown"); }, D * (t0 + f * (t1 - t0)) + 60);
         });
       }
-      hops(rows[0], a.left - 40, a.right + 40, .27, .45);
-      hops(rows[rows.length - 1], b.right + 40, b.left - 40, .54, .72);
+      blow(rows[0], a.left - 90, a.right + 90, .3, .5, 1);
+      blow(rows[rows.length - 1], b.right + 90, b.left - 90, .6, .8, -1);
+      // o resto da cena some no vento
+      setTimeout(function () {
+        main.querySelectorAll("h1, .intro, .tag").forEach(function (el) { el.classList.add("swept"); });
+      }, D * .78);
+
       var ended = false;
-      function land() { if (ended) return; ended = true; flying = false; root.classList.remove("flying"); then(); }
-      anim.onfinish = anim.oncancel = land;
-      setTimeout(land, D + 400); // seguro, caso a animação não avise o fim
+      function end() {
+        if (ended) return; ended = true;
+        fl.remove();
+        root.classList.remove("flying");
+        then();
+      }
+      anim.onfinish = anim.oncancel = end;
+      setTimeout(end, D + 400); // seguro, caso a animação não avise o fim
     }
 
-    // tocar no Robson, depois de pousado, faz ele voar de novo
-    fig.addEventListener("click", function () { if (root.classList.contains("landed")) fly(); });
+    // cena 2: o Robson entra voando pela direita e pousa no meio
+    function scene2(enter) {
+      root.classList.add("scene2");
+      main.querySelectorAll(".swept").forEach(function (el) { el.classList.remove("swept"); });
+      window.scrollTo(0, 0);
+      typeTitle("Missão 0", enter ? 900 : 0);
+      if (!enter || reduce || !fig.animate) return;
+      fig.animate([
+        { transform: "translate(70vw, -20vh) rotate(-70deg) scale(.4)", easing: "ease-out" },
+        { transform: "translate(-5vw, -3vh) rotate(-12deg) scale(1.03)", offset: .75, easing: "ease-in-out" },
+        { transform: "none" }
+      ], { duration: 1300 });
+    }
+
+    // tocar no Robson, na cena 2, dá um impulso
+    fig.addEventListener("click", function () {
+      if (!root.classList.contains("scene2") || reduce || !fig.animate) return;
+      fig.animate([
+        { transform: "none" },
+        { transform: "translateY(-60px) rotate(-8deg)", offset: .4, easing: "ease-in" },
+        { transform: "translateY(-60px) rotate(352deg)", offset: .7, easing: "ease-in-out" },
+        { transform: "none" }
+      ], { duration: 1100, easing: "ease-out" });
+    });
 
     function finish(live) {
       done = true;
@@ -446,14 +519,9 @@
       root.classList.add("unlocked");
       showArmor(false);
       save();
-      if (!live) {
-        // voltou depois de acertar: o botão já aparece, e o Robson voa de novo
-        root.classList.add("landed");
-        return setTimeout(fly, 1200);
-      }
-      setTimeout(function () {
-        fly(function () { root.classList.add("landed"); });
-      }, 900);
+      if (!live) return scene2(true); // voltou depois de acertar: já começa na cena 2
+      slotsEl.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      setTimeout(function () { flyOver(function () { scene2(true); }); }, 1100);
     }
 
     function guess(ch) {
@@ -496,17 +564,6 @@
     showArmor(false);
   })();
 
-  (function () {
-    var text = "Hello, Marcella";
-    var el = document.getElementById("t");
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) { el.textContent = text; return; }
-    var i = 0;
-    setTimeout(function type() {
-      el.textContent = text.slice(0, ++i);
-      if (i < text.length) setTimeout(type, 70 + Math.random() * 90);
-    }, 1900);
-  })();
 </script>
 </body>
 </html>
