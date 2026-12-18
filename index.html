@@ -382,8 +382,9 @@
       sr.textContent = hit ? "A letra " + ch + " encaixou: " + PIECES[hits - 1] + "." : "A letra " + ch + " não encaixa.";
       if (hits === unique) {
         hintEl.textContent = "";
-        setTimeout(finish, 650);
         done = true;
+        save();
+        setTimeout(finish, 650);
         return;
       }
       if (hit) hintEl.textContent = PIECES[hits - 1] + " no lugar · " + hits + " de " + unique + " peças da armadura.";
